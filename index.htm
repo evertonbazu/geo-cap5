@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GEO - CAP5</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Fredoka', sans-serif;
+            background: linear-gradient(to bottom, #1e3a8a, #3b82f6);
+            touch-action: manipulation;
+            /* Otimizado para rolagem em PC, mantendo o comportamento em mobile */
+            overflow: auto;
+        }
+        .option-button {
+            transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+        }
+        .option-button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+        }
+        .option-button:active {
+            transform: scale(0.98);
+        }
+        #feedback {
+            transition: opacity 0.5s ease-in-out, transform 0.5s ease-in-out;
+        }
+        .screen {
+            min-height: 100vh;
+            width: 100%;
+            padding: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .video-container { 
+            position: relative; 
+            padding-bottom: 56.25%; 
+            height: 0; 
+            overflow: hidden; 
+            max-width: 100%; 
+            background: #000; 
+            border-radius: 1rem; 
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2); 
+        }
+        .video-container iframe { 
+            position: absolute; 
+            top: 0; 
+            left: 0; 
+            width: 100%; 
+            height: 100%; 
+        }
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3498db;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .heart {
+            color: red;
+            font-size: 2rem;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center">
+
+    <!-- Tela de Login / Cadastro -->
+    <div id="login-screen" class="screen">
+        <div class="bg-white/70 p-6 sm:p-8 rounded-2xl shadow-xl max-w-md w-full text-center">
+            <div id="login-form">
+                <h1 class="text-3xl sm:text-4xl font-bold text-sky-800">Acessar Jogo</h1>
+                <p class="text-lg text-sky-700 mt-4">Digite seu código e senha para entrar. Se for seu primeiro acesso, crie um código e clique em "Entrar".</p>
+                <input type="text" id="login-code" placeholder="Seu código (Ex.: 36123.16)" class="mt-8 w-full text-xl p-3 rounded-xl border-4 border-sky-300">
+                <input type="password" id="login-password" placeholder="Sua senha" class="mt-4 w-full text-xl p-3 rounded-xl border-4 border-sky-300">
+                <button id="login-button" class="mt-6 w-full bg-blue-500 text-white text-2xl font-bold py-3 rounded-xl shadow-lg hover:bg-blue-600 transition flex items-center justify-center">
+                    <span class="button-text">Entrar</span>
+                    <div class="loader hidden ml-3"></div>
+                </button>
+                <p id="login-message" class="text-red-500 mt-4 h-5"></p>
+                <div class="flex space-x-2 mt-2">
+                    <button id="go-to-register" class="w-1/2 text-sky-600 hover:underline">Não tenho cadastro</button>
+                    <button id="view-ranking-button" class="w-1/2 text-sky-600 hover:underline">Ver Ranking</button>
+                </div>
+            </div>
+            <div id="register-form" class="hidden">
+                <h1 class="text-3xl sm:text-4xl font-bold text-sky-800">Criar Cadastro</h1>
+                <p class="text-lg text-sky-700 mt-4">Preencha seus dados para criar um acesso.</p>
+                <input type="text" id="register-name" placeholder="Nome Completo" class="mt-8 w-full text-xl p-3 rounded-xl border-4 border-sky-300">
+                <select id="register-class" class="mt-4 w-full text-xl p-3 rounded-xl border-4 border-sky-300 bg-white">
+                    <option value="">Selecione sua turma</option>
+                    <option value="5º Ano A">5º Ano A</option>
+                    <option value="5º Ano B">5º Ano B</option>
+                </select>
+                <input type="text" id="register-code" placeholder="Crie um código de acesso" class="mt-4 w-full text-xl p-3 rounded-xl border-4 border-sky-300">
+                <input type="password" id="register-password" placeholder="Crie uma senha" class="mt-4 w-full text-xl p-3 rounded-xl border-4 border-sky-300">
+                <button id="register-button" class="mt-6 w-full bg-green-500 text-white text-2xl font-bold py-3 rounded-xl shadow-lg hover:bg-green-600 transition flex items-center justify-center">
+                    <span class="button-text">Cadastrar e Entrar</span>
+                    <div class="loader hidden ml-3"></div>
+                </button>
+                <p id="register-message" class="text-red-500 mt-4 h-5"></p>
+                <button id="back-to-login" class="mt-2 text-sky-600 hover:underline">Já tenho cadastro</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tela do Vídeo -->
+    <div id="video-screen" class="screen hidden">
+        <div class="bg-white/70 p-6 sm:p-8 rounded-2xl shadow-xl max-w-3xl w-full text-center">
+            <h2 class="text-2xl sm:text-3xl md:text-4xl font-bold text-sky-800">Vamos aprender!</h2>
+            <p class="text-base sm:text-lg text-sky-700 mt-2 mb-2">Assista ao vídeo para revisar e ganhar até 1000 pontos!</p>
+            <div class="mb-4 bg-white/50 rounded-full px-6 py-2 inline-block">
+                <span class="text-2xl font-semibold text-sky-800">Pontos: <span class="score-display">0</span></span>
+            </div>
+            <div class="video-container">
+                <div id="player"></div>
+            </div>
+            <button id="continue-btn" class="mt-8 w-full bg-green-500 text-white text-2xl sm:text-3xl font-bold py-3 sm:py-4 rounded-xl shadow-lg transition transform hover:scale-105 opacity-50 cursor-not-allowed" disabled>
+                Ir para o Jogo!
+            </button>
+            <button id="skip-video-btn" class="mt-2 text-gray-500 hover:text-gray-700 hover:underline">Pular vídeo (não ganha pontos)</button>
+        </div>
+    </div>
+
+    <!-- Tela do Jogo (Quiz) -->
+    <div id="game-screen" class="screen hidden flex-col">
+        <header class="text-center mb-4 sm:mb-8 w-full max-w-4xl">
+            <div class="flex justify-between items-center w-full">
+                <div id="lives-container" class="flex space-x-1"></div>
+                <div class="bg-white/50 rounded-full px-4 sm:px-6 py-2">
+                    <span class="text-xl sm:text-2xl font-semibold text-sky-800">Tempo: <span id="timer-display">02:30</span></span>
+                </div>
+                <div class="bg-white/50 rounded-full px-4 sm:px-6 py-2">
+                    <span class="text-xl sm:text-2xl font-semibold text-sky-800">Pontos: <span class="score-display">0</span></span>
+                </div>
+            </div>
+            <h1 class="text-3xl sm:text-4xl md:text-5xl font-bold text-white mt-4" style="text-shadow: 2px 2px 4px rgba(0,0,0,0.2);">
+                GEO - CAP5
+            </h1>
+             <p class="text-lg sm:text-xl text-white mt-2">Olá, <span id="player-firstname"></span>! Escolha a resposta certa.</p>
+        </header>
+        <main class="w-full bg-white/70 p-6 sm:p-8 rounded-2xl shadow-xl text-center max-w-4xl">
+            <div id="question-container" class="mb-6 sm:mb-8 text-xl sm:text-2xl md:text-3xl font-semibold text-sky-800 min-h-[6rem] flex items-center justify-center">
+                <!-- A pergunta aparecerá aqui -->
+            </div>
+            <div id="options-container" class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
+                <!-- As opções aparecerão aqui -->
+            </div>
+        </main>
+    </div>
+
+    <!-- Tela Final (Game Over) -->
+    <div id="end-screen" class="screen hidden">
+        <div class="bg-white/70 p-6 sm:p-8 rounded-2xl shadow-xl max-w-3xl w-full text-center my-8">
+            <div id="end-screen-content">
+                <h1 class="text-3xl sm:text-4xl font-bold text-sky-800">Fim de Jogo!</h1>
+                <p id="final-message" class="text-lg text-sky-800 mt-4 font-semibold"></p>
+                <p id="bonus-message" class="text-lg text-green-600 mt-2 font-semibold"></p>
+                <div class="flex justify-around items-center my-6 text-sky-700">
+                    <div class="text-xl"><strong>Pontos:</strong> <span id="final-score">0</span></div>
+                    <div class="text-xl"><strong>Tempo:</strong> <span id="final-time">0s</span></div>
+                </div>
+            </div>
+            <h2 class="text-2xl sm:text-3xl font-bold text-sky-800 mt-6 mb-4">Ranking (Top 100)</h2>
+            <div class="overflow-y-auto h-64 bg-white/50 rounded-lg">
+                <table class="w-full text-left">
+                    <thead class="bg-sky-200 sticky top-0">
+                        <tr>
+                            <th class="p-2">#</th>
+                            <th class="p-2">Nome</th>
+                            <th class="p-2">Pontos</th>
+                            <th class="p-2">Turma</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ranking-body">
+                        <tr><td colspan="4" class="p-8 text-center"><div class="loader mx-auto"></div></td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <button id="play-again-button" class="mt-8 w-full bg-yellow-500 text-white text-2xl sm:text-3xl font-bold py-3 rounded-xl shadow-lg hover:bg-yellow-600 transition">
+                Jogar Novamente
+            </button>
+            <button id="back-from-ranking-button" class="mt-8 w-full bg-gray-500 text-white text-2xl sm:text-3xl font-bold py-3 rounded-xl shadow-lg hover:bg-gray-600 transition hidden">
+                Voltar
+            </button>
+        </div>
+    </div>
+
+    <div id="feedback" class="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 p-6 sm:p-8 rounded-2xl text-white text-2xl font-bold shadow-2xl opacity-0 pointer-events-none w-11/12 max-w-sm text-center"></div>
+    
+    <script src="https://www.youtube.com/iframe_api"></script>
+    <script>
+        const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyvzdtou17UCu8lmOFg9fxVEaLg1FnWcvexCYUZzqNLcUhiE6mZW_OkxeeI874AXZRT/exec';
+        const NOME_DESTE_JOGO = "GEO - CAP5";
+
+        // --- ELEMENTOS DO DOM ---
+        const loginScreen = document.getElementById('login-screen');
+        const videoScreen = document.getElementById('video-screen');
+        const gameScreen = document.getElementById('game-screen');
+        const endScreen = document.getElementById('end-screen');
+        const continueBtn = document.getElementById('continue-btn');
+        const skipVideoBtn = document.getElementById('skip-video-btn');
+        const loginForm = document.getElementById('login-form');
+        const loginCodeInput = document.getElementById('login-code');
+        const loginPasswordInput = document.getElementById('login-password');
+        const loginButton = document.getElementById('login-button');
+        const loginMessage = document.getElementById('login-message');
+        const goToRegisterButton = document.getElementById('go-to-register');
+        const registerForm = document.getElementById('register-form');
+        const registerNameInput = document.getElementById('register-name');
+        const registerClassInput = document.getElementById('register-class');
+        const registerCodeInput = document.getElementById('register-code');
+        const registerPasswordInput = document.getElementById('register-password');
+        const registerButton = document.getElementById('register-button');
+        const registerMessage = document.getElementById('register-message');
+        const backToLoginButton = document.getElementById('back-to-login');
+        const livesContainer = document.getElementById('lives-container');
+        const playerFirstNameEl = document.getElementById('player-firstname');
+        const finalMessageEl = document.getElementById('final-message');
+        const viewRankingButton = document.getElementById('view-ranking-button');
+        const backFromRankingButton = document.getElementById('back-from-ranking-button');
+        const playAgainButton = document.getElementById('play-again-button');
+        const endScreenContent = document.getElementById('end-screen-content');
+        const questionContainer = document.getElementById('question-container');
+        const optionsContainer = document.getElementById('options-container');
+        const feedbackEl = document.getElementById('feedback');
+        const timerDisplay = document.getElementById('timer-display');
+        const bonusMessageEl = document.getElementById('bonus-message');
+
+        // --- ESTADO DO JOGO ---
+        let score = 0;
+        let lives = 5;
+        let startTime;
+        let loggedInUser = null;
+        let videoPointsInvalidated = false;
+        let currentQuestionIndex = 0;
+        let shuffledQuestions = [];
+        let timerInterval = null;
+        let timeLeft = 150;
+
+        // --- BANCO DE PERGUNTAS COM EXPLICAÇÕES ---
+        const questions = [
+            // Nível 1 - Lembrar
+            { question: 'A economia tem como base quais três pilares?', options: ['Importação, exportação e consumo.', 'Lucro, investimento e impostos.', 'Produção, distribuição e consumo de bens e serviços.', 'Comércio, indústria e agricultura.'], answer: 'Produção, distribuição e consumo de bens e serviços.', explanation: 'A economia tem como base a produção, distribuição e consumo de bens e serviços.', level: 1 },
+            { question: 'Qual setor da economia é responsável pela matéria-prima?', options: ['Setor Secundário.', 'Setor Terciário.', 'Setor Primário.', 'Setor Quaternário.'], answer: 'Setor Primário.', explanation: 'O setor primário é responsável pela obtenção de matéria-prima.', level: 1 },
+            { question: 'Quais atividades estão incluídas no setor primário?', options: ['Indústria e comércio.', 'Agricultura, pecuária e extrativismo.', 'Educação e saúde.', 'Transportes e serviços de limpeza.'], answer: 'Agricultura, pecuária e extrativismo.', explanation: 'As atividades incluídas no setor primário são agricultura, pecuária e extrativismo.', level: 1 },
+            { question: 'Qual é um exemplo de atividade do setor primário que é vital para garantir a segurança alimentar?', options: ['Mineração.', 'Indústria automotiva.', 'Agricultura.', 'Comércio.'], answer: 'Agricultura.', explanation: 'A agricultura é um exemplo de atividade do setor primário que é vital para garantir a segurança alimentar da população.', level: 1 },
+            { question: 'O que o setor primário fornece que é crucial para outros setores?', options: ['Produtos acabados.', 'Serviços de telemarketing.', 'Matérias-primas.', 'Mão de obra qualificada.'], answer: 'Matérias-primas.', explanation: 'O setor primário fornece matérias-primas, que são cruciais para outros setores.', level: 1 },
+            { question: 'A pesca e a mineração (em menor quantidade) são exemplos de atividades de qual setor?', options: ['Setor secundário.', 'Setor primário.', 'Setor terciário.', 'Setor de serviços.'], answer: 'Setor primário.', explanation: 'A pesca e a mineração (em menor quantidade, ou seja, extrativismo) são exemplos de atividades do setor primário.', level: 1 },
+            { question: 'Qual setor da economia transforma matérias-primas em produtos acabados?', options: ['Setor Primário.', 'Setor Terciário.', 'Setor Secundário.', 'Setor Quaternário.'], answer: 'Setor Secundário.', explanation: 'O setor secundário da economia é o responsável por transformar matérias-primas em produtos acabados.', level: 1 },
+            { question: 'A indústria automobilística e a têxtil estão inseridas em qual setor econômico?', options: ['Setor Primário.', 'Setor Terciário.', 'Setor Secundário.', 'Setor de serviços.'], answer: 'Setor Secundário.', explanation: 'A indústria automobilística e a têxtil estão inseridas no setor secundário, que se ocupa da transformação de matérias-primas.', level: 1 },
+            { question: 'A construção civil faz parte de qual setor da economia?', options: ['Setor Primário.', 'Setor Terciário.', 'Setor Secundário.', 'Setor de comércio.'], answer: 'Setor Secundário.', explanation: 'A construção civil faz parte do setor secundário da economia, pois transforma matérias-primas em estruturas.', level: 1 },
+            { question: 'O que o ciclo produtivo do setor secundário gera e impulsiona?', options: ['Apenas poluição.', 'Empregos, inovação tecnológica e desenvolvimento econômico.', 'Matérias-primas.', 'Serviços bancários.'], answer: 'Empregos, inovação tecnológica e desenvolvimento econômico.', explanation: 'O ciclo produtivo do setor secundário gera empregos, impulsiona a inovação tecnológica e contribui para o desenvolvimento econômico.', level: 1 },
+            { question: 'A mineração (extração e beneficiamento de minerais em grandes quantidades) é uma atividade de qual setor?', options: ['Setor Primário.', 'Setor Secundário.', 'Setor Terciário.', 'Setor Extrativo Primário.'], answer: 'Setor Secundário.', explanation: 'A mineração, no sentido de extração e beneficiamento de minerais em grandes quantidades, é uma atividade do setor secundário, devido ao processo industrial envolvido.', level: 1 },
+            { question: 'Qual setor abrange atividades de comércio e prestação de serviços?', options: ['Setor Primário.', 'Setor Secundário.', 'Setor Terciário.', 'Setor Agrícola.'], answer: 'Setor Terciário.', explanation: 'O setor terciário abrange atividades de comércio e prestação de serviços.', level: 1 },
+            { question: 'Qual setor é considerado o pilar das economias modernas e se expande continuamente?', options: ['Setor Primário.', 'Setor Secundário.', 'Setor Terciário.', 'Setor Industrial.'], answer: 'Setor Terciário.', explanation: 'O setor terciário é considerado o pilar das economias modernas e se expande continuamente.', level: 1 },
+            { question: 'Quais são alguns exemplos de atividades do setor terciário?', options: ['Agricultura e mineração.', 'Indústria de alimentos e construção civil.', 'Comércio, transporte, educação e saúde.', 'Pecuária e extrativismo.'], answer: 'Comércio, transporte, educação e saúde.', explanation: 'Comércio, transporte, educação e saúde são exemplos de atividades do setor terciário.', level: 1 },
+            { question: 'O setor terciário, que inclui o comércio e os serviços, responde por aproximadamente quanto do PIB global, segundo o Fundo Monetário Internacional (FMI)?', options: ['30%.', '50%.', '65%.', '80%.'], answer: '65%.', explanation: 'Segundo o FMI, o setor terciário responde por aproximadamente 65% do PIB global.', level: 1 },
+            { question: 'Qual setor da economia brasileira tem crescido de forma acelerada nas últimas décadas e responde por mais de 61% do PIB nacional?', options: ['Setor Primário.', 'Setor Secundário.', 'Setor Terciário.', 'Setor Industrial.'], answer: 'Setor Terciário.', explanation: 'O setor terciário da economia brasileira tem crescido de forma acelerada nas últimas décadas e responde por mais de 61% do PIB nacional.', level: 1 },
+            { question: 'O que é a prática de troca, compra e venda de mercadorias e bens de consumo?', options: ['Indústria.', 'Comércio.', 'Agricultura.', 'Serviços.'], answer: 'Comércio.', explanation: 'A prática de troca, compra e venda de mercadorias e bens de consumo é definida como comércio.', level: 1 },
+            { question: 'Onde as atividades comerciais podem ser realizadas?', options: ['Apenas em fábricas.', 'Em lojas, mercados, farmácias e pela internet.', 'Somente em campos de agricultura.', 'Apenas em hospitais.'], answer: 'Em lojas, mercados, farmácias e pela internet.', explanation: 'As atividades comerciais podem ser realizadas em diversos locais, como lojas, mercados, farmácias e também pela internet.', level: 1 },
+            { question: 'Quando o comércio é classificado como varejista?', options: ['Quando vende mercadorias em grandes quantidades para revendedores.', 'Quando vende matérias-primas para indústrias.', 'Quando vende mercadorias em pequenas quantidades diretamente para os consumidores finais.', 'Quando presta serviços.'], answer: 'Quando vende mercadorias em pequenas quantidades diretamente para os consumidores finais.', explanation: 'O comércio é classificado como varejista quando vende mercadorias em pequenas quantidades diretamente para os consumidores finais.', level: 1 },
+            { question: 'Qual tipo de comércio vende mercadorias em grandes quantidades para outras empresas, como varejistas?', options: ['Comércio varejista.', 'Comércio atacadista.', 'Comércio informal.', 'Comércio online.'], answer: 'Comércio atacadista.', explanation: 'O comércio atacadista vende mercadorias em grandes quantidades para outras empresas, como varejistas.', level: 1 },
+            { question: 'O que caracteriza o comércio formal?', options: ['Acontece em espaços públicos sem registro.', 'Não paga impostos ao governo.', 'Possui registro, paga impostos e garante direitos trabalhistas.', 'Vende produtos apenas pela internet.'], answer: 'Possui registro, paga impostos e garante direitos trabalhistas.', explanation: 'O comércio formal é caracterizado por possuir registro, pagar impostos e garantir direitos trabalhistas.', level: 1 },
+            { question: 'O que abrange a prestação de serviços no setor terciário?', options: ['Apenas a produção de matérias-primas.', 'A venda de produtos materiais.', 'Atividades em que os consumidores compram algo que não é material.', 'A fabricação de bens.'], answer: 'Atividades em que os consumidores compram algo que não é material.', explanation: 'A prestação de serviços no setor terciário abrange atividades em que os consumidores compram algo que não é material, como conhecimento, lazer ou cuidado.', level: 1 },
+            { question: 'O que são serviços particulares?', options: ['Serviços fornecidos pelos governos e custeados por impostos.', 'Serviços oferecidos por empresas privadas, que as pessoas pagam para ter acesso.', 'Apenas serviços de educação e saúde.', 'Serviços de coleta de lixo.'], answer: 'Serviços oferecidos por empresas privadas, que as pessoas pagam para ter acesso.', explanation: 'Serviços particulares são aqueles oferecidos por empresas privadas, pelos quais as pessoas pagam para ter acesso.', level: 1 },
+            { question: 'Quais são exemplos de serviços públicos essenciais para garantir condições de vida adequadas à população?', options: ['Hotéis e cinemas.', 'Saneamento básico, atendimento médico e segurança pública.', 'Bancos e empresas de telefonia.', 'Restaurantes e salões de beleza.'], answer: 'Saneamento básico, atendimento médico e segurança pública.', explanation: 'Saneamento básico, atendimento médico e segurança pública são exemplos de serviços públicos essenciais para garantir condições de vida adequadas à população.', level: 1 },
+            { question: 'Quem é o principal responsável pela organização dos espaços públicos?', options: ['Os moradores da cidade.', 'As empresas privadas.', 'O governo.', 'As escolas.'], answer: 'O governo.', explanation: 'O governo é o principal responsável pela organização dos espaços públicos.', level: 1 },
+            
+            // Nível 2 - Compreender
+            { question: 'Por que a compreensão dos setores econômicos é crucial na formação de cidadãos?', options: ['Para que possam se tornar economistas famosos.', 'Para entenderem o mundo de forma mais complexa.', 'Para se tornarem críticos, conscientes e ativos na sociedade.', 'Para saberem como comprar mais produtos.'], answer: 'Para se tornarem críticos, conscientes e ativos na sociedade.', explanation: 'A compreensão dos setores econômicos é crucial para que os cidadãos se tornem críticos, conscientes e ativos na sociedade.', level: 2 },
+            { question: 'Como os setores econômicos, primário, secundário e terciário, se interligam para sustentar a sociedade?', options: ['Cada setor funciona de forma totalmente independente, sem relação.', 'O setor terciário fornece matérias-primas para o primário.', 'O setor primário fornece matérias-primas, o secundário as transforma e o terciário distribui produtos e serviços.', 'Apenas o setor secundário é essencial para a sociedade.'], answer: 'O setor primário fornece matérias-primas, o secundário as transforma e o terciário distribui produtos e serviços.', explanation: 'Os setores se interligam: o primário fornece matérias-primas, o secundário as transforma e o terciário distribui produtos e serviços, sustentando a sociedade.', level: 2 },
+            { question: 'Por que o investimento em tecnologias de produção sustentável se torna imprescindível no setor secundário?', options: ['Para aumentar a produção rapidamente.', 'Para gerar mais empregos sem se preocupar com o meio ambiente.', 'Considerando os impactos ambientais e a necessidade de preservar recursos naturais.', 'Para baratear a mão de obra.'], answer: 'Considerando os impactos ambientais e a necessidade de preservar recursos naturais.', explanation: 'O investimento em tecnologias de produção sustentável é imprescindível no setor secundário devido aos impactos ambientais e à necessidade de preservar recursos naturais.', level: 2 },
+            { question: 'Como o crescimento das tecnologias de informação e comunicação transformou o setor terciário?', options: ['Tornou o setor menos importante.', 'Diminuiu a necessidade de serviços.', 'Permitiu que muitos serviços fossem prestados de forma remota.', 'Aumentou a burocracia.'], answer: 'Permitiu que muitos serviços fossem prestados de forma remota.', explanation: 'O crescimento das tecnologias de informação e comunicação transformou o setor terciário ao permitir que muitos serviços fossem prestados de forma remota.', level: 2 },
+            { question: 'Qual é a principal razão para o setor terciário ser considerado central para a vida urbana?', options: ['Ele apenas vende produtos.', 'Ele gera emprego e renda, aproxima produção e consumo, e sustenta direitos e bem-estar através dos serviços.', 'Ele é o único setor que usa tecnologia.', 'Ele é o setor mais antigo da economia.'], answer: 'Ele gera emprego e renda, aproxima produção e consumo, e sustenta direitos e bem-estar através dos serviços.', explanation: 'O setor terciário é central para a vida urbana porque gera emprego e renda, aproxima produção e consumo, e sustenta direitos e bem-estar através da prestação de serviços.', level: 2 },
+            { question: 'Qual a importância da agricultura para o setor primário e a sociedade?', options: ['Ela é importante apenas para o setor secundário.', 'Ela é vital para garantir a segurança alimentar da população e depende da qualidade do solo e clima.', 'Ela só produz matérias-primas para a indústria.', 'Sua importância é apenas econômica.'], answer: 'Ela é vital para garantir a segurança alimentar da população e depende da qualidade do solo e clima.', explanation: 'A agricultura é vital para garantir a segurança alimentar da população e sua produção depende fundamentalmente da qualidade do solo e do clima.', level: 2 },
+            { question: 'Por que o setor terciário é de grande importância econômica em um contexto global?', options: ['Porque ele produz todas as matérias-primas.', 'Porque ele transforma as matérias-primas em produtos.', 'Porque ele concentra o maior número de atividades e postos de trabalho na maioria dos países.', 'Porque é o setor que mais polui.'], answer: 'Porque ele concentra o maior número de atividades e postos de trabalho na maioria dos países.', explanation: 'O setor terciário é de grande importância econômica global porque concentra o maior número de atividades e postos de trabalho na maioria dos países.', level: 2 },
+            { question: 'Por que as atividades comerciais se concentram mais nas cidades?', options: ['Porque não há demanda no campo.', 'Pela maior oferta de serviços necessários para o seu funcionamento (energia elétrica, internet, transporte) e proximidade com consumidores.', 'Porque é proibido vender produtos no campo.', 'Para evitar a concorrência.'], answer: 'Pela maior oferta de serviços necessários para o seu funcionamento (energia elétrica, internet, transporte) e proximidade com consumidores.', explanation: 'As atividades comerciais se concentram nas cidades devido à maior oferta de serviços de infraestrutura (energia elétrica, internet, transporte) e à proximidade com um maior número de consumidores.', level: 2 },
+            { question: 'Qual a diferença fundamental na liberdade de ação entre o setor público e o particular (setor privado)?', options: ['Ambos podem fazer o que quiserem.', 'O setor público faz tudo que a lei não proíbe, enquanto o particular só faz o que a lei autoriza.', 'O setor público só faz o que é autorizado por lei, e o setor privado faz tudo que a lei não proíbe.', 'Não há diferença.'], answer: 'O setor público só faz o que é autorizado por lei, e o setor privado faz tudo que a lei não proíbe.', explanation: 'A diferença fundamental é que o setor público só pode fazer o que a lei autoriza, enquanto o setor privado pode fazer tudo que a lei não proíbe.', level: 2 },
+            { question: 'Por que os serviços públicos são considerados importantes para a população?', options: ['Apenas porque geram impostos.', 'Porque supram as necessidades essenciais e são fundamentais para o desenvolvimento e vida adequada das pessoas.', 'Porque são os únicos que garantem lucro.', 'Porque competem com os serviços privados.'], answer: 'Porque supram as necessidades essenciais e são fundamentais para o desenvolvimento e vida adequada das pessoas.', explanation: 'Os serviços públicos são importantes porque suprem as necessidades essenciais da população e são fundamentais para o desenvolvimento e uma vida adequada das pessoas.', level: 2 },
+            { question: 'Qual a principal diferença entre o comércio formal e o informal quanto aos impostos e direitos trabalhistas?', options: ['O formal paga impostos e garante direitos, enquanto o informal não.', 'O informal paga mais impostos que o formal.', 'Ambos garantem os mesmos direitos trabalhistas.', 'O formal não precisa de registro, mas o informal sim.'], answer: 'O formal paga impostos e garante direitos, enquanto o informal não.', explanation: 'A principal diferença é que o comércio formal paga impostos e garante direitos trabalhistas, enquanto o informal não o faz.', level: 2 },
+            { question: 'Embora o comércio informal não pague impostos, qual é a sua importância para muitas famílias?', options: ['É a principal fonte de arrecadação do governo.', 'É uma forma de sustento para muitas famílias.', 'É onde se encontram os produtos mais caros.', 'Não tem nenhuma importância.'], answer: 'É uma forma de sustento para muitas famílias.', explanation: 'Embora não pague impostos, o comércio informal é uma forma de sustento para muitas famílias.', level: 2 },
+            { question: 'Qual a principal vantagem do comércio informal que o diferencia do formal?', options: ['Acesso a crédito e fornecedores.', 'Segurança jurídica.', 'Flexibilidade de horário/local e custos menores.', 'Cumprimento de normas sanitárias.'], answer: 'Flexibilidade de horário/local e custos menores.', explanation: 'A principal vantagem do comércio informal é a flexibilidade de horário/local de trabalho e os custos menores, por não ter registro ou pagar impostos.', level: 2 },
+            { question: 'Qual é a principal finalidade do setor privado?', options: ['Assegurar direitos a todos.', 'Promover bem-estar social.', 'O lucro.', 'Administrar bens públicos.'], answer: 'O lucro.', explanation: 'A principal finalidade do setor privado é o lucro.', level: 2 },
+            { question: 'Como o desenvolvimento tecnológico impactou os serviços bancários, como mostrado nos exemplos?', options: ['Tornou o atendimento mais lento e difícil.', 'Eliminou completamente a necessidade de bancos.', 'Automatizou muitas atividades, permitindo pagamentos e transferências por caixas eletrônicos e aplicativos.', 'Aumentou a burocracia para os clientes.'], answer: 'Automatizou muitas atividades, permitindo pagamentos e transferências por caixas eletrônicos e aplicativos.', explanation: 'O desenvolvimento tecnológico impactou os serviços bancários ao automatizar muitas atividades, permitindo pagamentos e transferências por caixas eletrônicos e aplicativos.', level: 2 },
+            { question: 'Por que a propaganda é considerada uma estratégia importante para a venda de mercadorias e serviços?', options: ['Porque aumenta os custos dos produtos.', 'Porque só informa as características dos produtos.', 'Porque compartilha informações com consumidores e tenta atraí-los para a compra.', 'Porque é a única forma de comunicação.'], answer: 'Porque compartilha informações com consumidores e tenta atraí-los para a compra.', explanation: 'A propaganda é importante para a venda de mercadorias e serviços porque compartilha informações com os consumidores e tenta atraí-los para a compra.', level: 2 },
+            { question: 'Por que o transporte rodoviário é o mais utilizado no Brasil, apesar de algumas desvantagens?', options: ['É o mais barato para grandes cargas e longas distâncias.', 'Tem baixo risco de roubos e acidentes.', 'Permite chegar a qualquer local com mais facilidade devido à grande quantidade de vias de circulação.', 'É o único meio de transporte que não polui.'], answer: 'Permite chegar a qualquer local com mais facilidade devido à grande quantidade de vias de circulação.', explanation: 'O transporte rodoviário é o mais utilizado no Brasil porque permite chegar a praticamente qualquer local com mais facilidade, devido à grande quantidade de vias de circulação.', level: 2 },
+            { question: 'Qual a principal vantagem do transporte aquaviário em comparação com o rodoviário ou aéreo para grandes cargas?', options: ['É o mais rápido.', 'É o mais utilizado no Brasil para todas as mercadorias.', 'Transporta grandes quantidades de cargas com baixo risco de roubos e perdas, e lança menos gases poluentes.', 'Tem os custos de manutenção mais baixos.'], answer: 'Transporta grandes quantidades de cargas com baixo risco de roubos e perdas, e lança menos gases poluentes.', explanation: 'A principal vantagem do transporte aquaviário é que ele transporta grandes quantidades de cargas com baixo risco de roubos e perdas, além de lançar menos gases poluentes em comparação com outros modais para grandes volumes.', level: 2 },
+            
+            // Nível 3 - Aplicar
+            { question: 'Se você compra frutas frescas em uma feira para consumir em casa, qual setor da economia está diretamente envolvido na produção dessas frutas?', options: ['Setor Secundário.', 'Setor Terciário.', 'Setor Primário.', 'Setor de serviços.'], answer: 'Setor Primário.', explanation: 'A produção de frutas frescas (agricultura) pertence diretamente ao setor primário da economia.', level: 3 },
+            { question: 'Um caminhão transporta a colheita de milho de uma fazenda (setor primário) para uma fábrica de ração animal. Essa fábrica, que transforma o milho, pertence a qual setor da economia?', options: ['Setor Primário.', 'Setor Secundário.', 'Setor Terciário.', 'Setor de comércio.'], answer: 'Setor Secundário.', explanation: 'A fábrica que transforma o milho em ração animal realiza um processo industrial, pertencendo ao setor secundário da economia.', level: 3 },
+            { question: 'Um médico atende pacientes em um hospital, e um professor leciona em uma escola. Essas atividades são exemplos de qual setor da economia?', options: ['Setor Primário.', 'Setor Secundário.', 'Setor Terciário.', 'Setor Industrial.'], answer: 'Setor Terciário.', explanation: 'O atendimento médico e a educação são exemplos de prestação de serviços, que fazem parte do setor terciário da economia.', level: 3 },
+            { question: 'Um vendedor ambulante vende salgados em uma praça sem ter um registro formal de sua atividade. Em qual tipo de comércio ele se encaixa?', options: ['Comércio varejista formal.', 'Comércio atacadista.', 'Comércio informal.', 'Comércio online.'], answer: 'Comércio informal.', explanation: 'Um vendedor ambulante sem registro formal de sua atividade se encaixa no comércio informal.', level: 3 },
+            { question: 'Se sua família paga uma taxa mensal para ter acesso à internet em casa, qual tipo de serviço está sendo utilizado?', options: ['Serviço público.', 'Serviço gratuito.', 'Serviço particular.', 'Serviço de saneamento.'], answer: 'Serviço particular.', explanation: 'Ao pagar uma taxa mensal para uma empresa privada (geralmente) ter acesso à internet, sua família está utilizando um serviço particular.', level: 3 },
+            { question: 'Uma prefeitura oferece transporte público para a população de sua cidade. Este é um exemplo de qual tipo de serviço?', options: ['Serviço particular.', 'Serviço de luxo.', 'Serviço público.', 'Serviço atacadista.'], answer: 'Serviço público.', explanation: 'O transporte público oferecido por uma prefeitura é um exemplo de serviço público, visando atender às necessidades da coletividade.', level: 3 },
+            { question: 'Para enviar uma grande quantidade de livros de São Paulo para uma livraria em Manaus, qual meio de transporte seria mais adequado para ser eficiente e ter um custo razoável para grande volume?', options: ['Avião de carga.', 'Caminhão.', 'Navio.', 'Trem.'], answer: 'Navio.', explanation: 'Para transportar uma grande quantidade de livros de São Paulo para Manaus (longa distância e grande volume), o transporte aquaviário (navio) seria o mais adequado por sua eficiência e custo razoável.', level: 3 },
+            { question: 'Você precisa fazer uma reclamação sobre um produto que comprou e veio com defeito. O que você precisa ter para fazer valer seus direitos de consumidor?', options: ['Apenas a embalagem do produto.', 'A nota fiscal do produto adquirido ou do serviço prestado.', 'O nome da loja, mas sem comprovante.', 'Apenas a garantia do produto.'], answer: 'A nota fiscal do produto adquirido ou do serviço prestado.', explanation: 'Para fazer valer seus direitos de consumidor, você precisa ter a nota fiscal do produto adquirido ou do serviço prestado, pois ela é a prova da compra.', level: 3 },
+            { question: 'Imagine que você quer abrir uma loja de roupas que vai vender diretamente para os clientes que entrarem na sua loja. Qual tipo de comércio você estaria praticando?', options: ['Comércio atacadista.', 'Comércio extrativista.', 'Comércio varejista.', 'Comércio de serviços.'], answer: 'Comércio varejista.', explanation: 'Vender diretamente para os clientes finais que entram na loja caracteriza o comércio varejista.', level: 3 },
+            { question: 'Se a cidade onde você mora não tem coleta de lixo adequada, o que isso pode prejudicar?', options: ['Apenas a aparência das ruas.', 'A saúde da população e o meio ambiente.', 'Apenas a indústria local.', 'O crescimento do comércio online.'], answer: 'A saúde da população e o meio ambiente.', explanation: 'A falta de coleta de lixo adequada pode prejudicar gravemente a saúde da população (proliferação de doenças) e o meio ambiente (contaminação do solo e da água).', level: 3 }
+        ];
+
+        // --- FUNÇÕES GERAIS E DE TELA ---
+        function showScreen(screenToShow) {
+            document.querySelectorAll('.screen').forEach(screen => screen.classList.add('hidden'));
+            screenToShow.classList.remove('hidden');
+        }
+
+        function toggleButtonLoader(button, show) {
+            const buttonText = button.querySelector('.button-text');
+            const loader = button.querySelector('.loader');
+            if (buttonText && loader) {
+                buttonText.style.display = show ? 'none' : 'inline';
+                loader.style.display = show ? 'inline-block' : 'none';
+            }
+            button.disabled = show;
+        }
+
+        async function callAppsScript(action, data) {
+            try {
+                const response = await fetch(APPS_SCRIPT_URL, {
+                    method: 'POST',
+                    mode: 'cors',
+                    redirect: 'follow',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8', },
+                    body: JSON.stringify({ action, ...data })
+                });
+                if (!response.ok) { throw new Error(`HTTP error! status: ${response.status}`); }
+                return await response.json();
+            } catch (error) {
+                console.error("Erro ao contatar o Apps Script:", error);
+                return { status: 'error', message: 'Falha de comunicação. Verifique a publicação do script e sua conexão.' };
+            }
+        }
+        
+        function capitalizeName(name) {
+            return name.toLowerCase().split(' ').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
+        }
+
+        function handleSuccessfulLogin(userData) {
+            const firstName = userData.name.split(' ')[0];
+            loggedInUser = { ...userData, firstName };
+            sessionStorage.setItem('loggedInUser', JSON.stringify(loggedInUser));
+            playerFirstNameEl.textContent = firstName;
+            showScreen(videoScreen);
+        }
+
+        // --- LÓGICA DE LOGIN E CADASTRO ---
+        loginButton.addEventListener('click', async () => {
+            const code = loginCodeInput.value.trim();
+            const password = loginPasswordInput.value.trim();
+            loginMessage.textContent = '';
+            if (!code || !password) {
+                loginMessage.textContent = 'Preencha o código e a senha.';
+                return;
+            }
+            toggleButtonLoader(loginButton, true);
+            const result = await callAppsScript('login', { code, password });
+            toggleButtonLoader(loginButton, false);
+            if (result.status === 'success') {
+                handleSuccessfulLogin({ name: result.name, code: code, turma: result.turma });
+            } else if (result.status === 'not_found') {
+                loginForm.classList.add('hidden');
+                registerForm.classList.remove('hidden');
+                registerCodeInput.value = code;
+                registerCodeInput.removeAttribute('readonly');
+            } else {
+                loginMessage.textContent = result.message || 'Ocorreu um erro.';
+            }
+        });
+        
+        goToRegisterButton.addEventListener('click', () => {
+            loginForm.classList.add('hidden');
+            registerForm.classList.remove('hidden');
+            loginMessage.textContent = '';
+            registerCodeInput.removeAttribute('readonly');
+            registerCodeInput.value = '';
+        });
+
+        registerButton.addEventListener('click', async () => {
+            const rawName = registerNameInput.value.trim();
+            const turma = registerClassInput.value;
+            const code = registerCodeInput.value.trim();
+            const password = registerPasswordInput.value.trim();
+            registerMessage.textContent = '';
+            if (!rawName || !turma || !code || !password) {
+                registerMessage.textContent = 'Todos os campos são obrigatórios.';
+                return;
+            }
+            const name = capitalizeName(rawName);
+            toggleButtonLoader(registerButton, true);
+            const data = { name, turma, code, password };
+            const result = await callAppsScript('register', data);
+            toggleButtonLoader(registerButton, false);
+            if (result.status === 'success') {
+                handleSuccessfulLogin({ name: name, code: code, turma: turma });
+            } else {
+                registerMessage.textContent = result.message || 'Ocorreu um erro.';
+            }
+        });
+
+        backToLoginButton.addEventListener('click', () => {
+            registerForm.classList.add('hidden');
+            loginForm.classList.remove('hidden');
+            registerMessage.textContent = '';
+        });
+
+        loginPasswordInput.addEventListener('keydown', (e) => { if(e.key === 'Enter') loginButton.click(); });
+        loginCodeInput.addEventListener('keydown', (e) => { if(e.key === 'Enter') loginButton.click(); });
+        registerPasswordInput.addEventListener('keydown', (e) => { if(e.key === 'Enter') registerButton.click(); });
+        registerCodeInput.addEventListener('keydown', (e) => { if(e.key === 'Enter') registerButton.click(); });
+        registerNameInput.addEventListener('keydown', (e) => { if(e.key === 'Enter') registerButton.click(); });
+
+        window.addEventListener('load', () => {
+            const user = sessionStorage.getItem('loggedInUser');
+            if (user) {
+                loggedInUser = JSON.parse(user);
+                playerFirstNameEl.textContent = loggedInUser.firstName;
+                showScreen(videoScreen);
+            } else {
+                showScreen(loginScreen);
+            }
+            updateScoreDisplay();
+        });
+        
+        // --- LÓGICA DO VÍDEO ---
+        let player;
+        let progressCheckInterval;
+        let maxWatchedTime = 0;
+
+        function updateScoreDisplay() {
+            document.querySelectorAll('.score-display').forEach(el => el.textContent = score);
+        }
+        
+        function updateLivesDisplay() {
+            livesContainer.innerHTML = '';
+            for (let i = 0; i < lives; i++) {
+                livesContainer.innerHTML += '<span class="heart">❤️</span>';
+            }
+        }
+
+        function onYouTubeIframeAPIReady() {
+            player = new YT.Player('player', {
+                height: '100%',
+                width: '100%',
+                videoId: 'pbqmPSqknPA',
+                playerVars: { 'playsinline': 1, 'rel': 0, 'controls': 1 },
+                events: { 'onReady': onPlayerReady, 'onStateChange': onPlayerStateChange }
+            });
+        }
+
+        function onPlayerReady(event) {
+            maxWatchedTime = 0;
+            videoPointsInvalidated = false;
+        }
+
+        function onPlayerStateChange(event) {
+            if (event.data == YT.PlayerState.PLAYING) {
+                clearInterval(progressCheckInterval); 
+                progressCheckInterval = setInterval(() => {
+                    const currentTime = player.getCurrentTime();
+                    const duration = player.getDuration();
+                    const isMuted = player.isMuted();
+                    const playbackRate = player.getPlaybackRate();
+                    const scoreTextEl = videoScreen.querySelector('.score-display').parentElement;
+
+                    if (currentTime > maxWatchedTime + 1.5) {
+                        player.seekTo(maxWatchedTime, true);
+                    } else if (currentTime > maxWatchedTime) {
+                        maxWatchedTime = currentTime;
+                    }
+                    
+                    if (isMuted || playbackRate !== 1) {
+                        videoPointsInvalidated = true;
+                    }
+
+                    if(videoPointsInvalidated) {
+                        score = 0;
+                        scoreTextEl.classList.add('text-red-500');
+                    } else if (duration > 0) {
+                        const potentialScore = (maxWatchedTime / duration) * 1000;
+                        score = Math.floor(potentialScore / 10) * 10;
+                        scoreTextEl.classList.remove('text-red-500');
+                    }
+                    updateScoreDisplay();
+
+                    if ((maxWatchedTime / duration) >= 0.9) {
+                        if (continueBtn.disabled) {
+                            continueBtn.disabled = false;
+                            continueBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+                        }
+                    }
+                }, 500);
+            } else {
+                clearInterval(progressCheckInterval);
+            }
+        }
+
+        continueBtn.addEventListener('click', () => {
+            if (!continueBtn.disabled) {
+                showScreen(gameScreen);
+                startGame();
+            }
+        });
+
+        skipVideoBtn.addEventListener('click', () => {
+            score = 0;
+            updateScoreDisplay();
+            showScreen(gameScreen);
+            startGame();
+        });
+
+        // --- LÓGICA DO QUIZ ---
+        function updateTimerDisplay(seconds) {
+            const minutes = Math.floor(seconds / 60);
+            const remainingSeconds = seconds % 60;
+            const formattedTime = `${String(minutes).padStart(2, '0')}:${String(remainingSeconds).padStart(2, '0')}`;
+            timerDisplay.textContent = formattedTime;
+        }
+
+        function startTimer() {
+            clearInterval(timerInterval); // Garante que não haja timers duplicados
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                updateTimerDisplay(timeLeft);
+                if (timeLeft <= 0) {
+                    endGame();
+                }
+            }, 1000);
+        }
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        function startGame() {
+            player.stopVideo();
+            lives = 5;
+            currentQuestionIndex = 0;
+            shuffledQuestions = shuffleArray([...questions]);
+            startTime = new Date();
+            updateLivesDisplay();
+            updateScoreDisplay();
+            
+            // Iniciar timer
+            timeLeft = 150; // 2 minutos e 30 segundos
+            updateTimerDisplay(timeLeft);
+            startTimer();
+            displayNextQuestion();
+        }
+
+        function displayNextQuestion() {
+            if (currentQuestionIndex >= shuffledQuestions.length) {
+                currentQuestionIndex = 0;
+                shuffledQuestions = shuffleArray([...questions]);
+            }
+
+            const currentQuestion = shuffledQuestions[currentQuestionIndex];
+            questionContainer.textContent = currentQuestion.question;
+            optionsContainer.innerHTML = '';
+
+            const shuffledOptions = shuffleArray([...currentQuestion.options]);
+
+            shuffledOptions.forEach(option => {
+                const button = document.createElement('button');
+                button.textContent = option;
+                button.classList.add('option-button', 'w-full', 'bg-white', 'text-sky-700', 'text-lg', 'sm:text-xl', 'font-bold', 'py-4', 'px-2', 'rounded-xl', 'shadow-lg', 'border-b-8', 'border-sky-300', 'hover:border-sky-400');
+                button.addEventListener('click', handleAnswer);
+                optionsContainer.appendChild(button);
+            });
+        }
+
+        function handleAnswer(e) {
+            clearInterval(timerInterval); // Pausa o timer
+            const selectedOption = e.target.textContent;
+            const currentQuestion = shuffledQuestions[currentQuestionIndex];
+            const correctAnswer = currentQuestion.answer;
+            const explanation = currentQuestion.explanation;
+
+            optionsContainer.querySelectorAll('button').forEach(btn => btn.disabled = true);
+
+            if (selectedOption === correctAnswer) {
+                let pointsAwarded = 0;
+                switch(currentQuestion.level) {
+                    case 1: pointsAwarded = 10; break;
+                    case 2: pointsAwarded = 20; break;
+                    case 3: pointsAwarded = 30; break;
+                    default: pointsAwarded = 10;
+                }
+                score += pointsAwarded;
+                showFeedback(`Correto! +${pointsAwarded} 🎉`, explanation, true);
+                e.target.classList.remove('bg-white', 'border-sky-300');
+                e.target.classList.add('bg-green-400', 'border-green-600', 'text-white');
+            } else {
+                lives--;
+                const wrongFeedbackMsg = `Ops! A resposta certa é "${correctAnswer}".`;
+                showFeedback(wrongFeedbackMsg, explanation, false);
+                e.target.classList.remove('bg-white', 'border-sky-300');
+                e.target.classList.add('bg-red-400', 'border-red-600', 'text-white');
+                 if (lives <= 0) {
+                     setTimeout(endGame, 5100);
+                     updateLivesDisplay();
+                     return;
+                 }
+            }
+            
+            updateScoreDisplay();
+            updateLivesDisplay();
+            currentQuestionIndex++;
+            
+            setTimeout(() => {
+                startTimer(); // Reinicia o timer
+                displayNextQuestion();
+            }, 5100);
+        }
+
+        function showFeedback(message, explanation, isCorrect) {
+            feedbackEl.innerHTML = `<strong class="block text-3xl">${message}</strong><span class="text-xl mt-2 block">${explanation}</span>`;
+            feedbackEl.className = `fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 p-6 sm:p-8 rounded-2xl text-white font-bold shadow-2xl opacity-0 pointer-events-none w-11/12 max-w-sm text-center ${isCorrect ? 'bg-green-500' : 'bg-red-500'}`;
+            feedbackEl.classList.remove('opacity-0');
+            feedbackEl.style.transform = 'translate(-50%, -50%) scale(1)';
+            setTimeout(() => {
+                feedbackEl.style.transform = 'translate(-50%, -50%) scale(0.5)';
+                feedbackEl.classList.add('opacity-0');
+            }, 5000);
+        }
+        
+        function getMotivationalMessage(finalScore) {
+            if (finalScore >= 1500) {
+                return "Excelente, " + loggedInUser.firstName + "! Você é um mestre da economia! 🏆";
+            } else if (finalScore >= 1000) {
+                return "Muito bem, " + loggedInUser.firstName + "! Continue praticando para ficar ainda melhor. 👍";
+            } else {
+                return "Não desista, " + loggedInUser.firstName + "! Cada tentativa é um passo para aprender mais. ✨";
+            }
+        }
+        
+        // --- LÓGICA DE FIM DE JOGO E RANKING ---
+        async function endGame() {
+            clearInterval(timerInterval); // Para o cronômetro
+
+            const bonus = lives > 0 ? lives * 100 : 0;
+            if (bonus > 0) {
+                bonusMessageEl.textContent = `+${bonus} pontos de bônus por ${lives} vida(s) restante(s)!`;
+            } else {
+                bonusMessageEl.textContent = '';
+            }
+            score += bonus;
+
+            const endTime = new Date();
+            const timeSpent = Math.round((endTime - startTime) / 1000);
+            
+            showScreen(endScreen);
+            endScreenContent.classList.remove('hidden');
+            playAgainButton.classList.remove('hidden');
+            backFromRankingButton.classList.add('hidden');
+            document.getElementById('final-score').textContent = score;
+            document.getElementById('final-time').textContent = `${timeSpent}s`;
+            finalMessageEl.textContent = getMotivationalMessage(score);
+            
+            const result = await callAppsScript('saveScoreAndGetRanking', { 
+                fullName: loggedInUser.name, 
+                turma: loggedInUser.turma, 
+                score: score, 
+                time: timeSpent,
+                nomeDoJogo: NOME_DESTE_JOGO,
+                code: loggedInUser.code
+            });
+            
+            if (result.status === 'success') {
+                populateRankingTable(result.ranking);
+            } else {
+                document.getElementById('ranking-body').innerHTML = `<tr><td colspan="4" class="p-4 text-center text-red-500">${result.message}</td></tr>`;
+            }
+        }
+        
+        async function displayRanking() {
+            showScreen(endScreen);
+            endScreenContent.classList.add('hidden');
+            playAgainButton.classList.add('hidden');
+            backFromRankingButton.classList.remove('hidden');
+
+            const result = await callAppsScript('getRanking', { nomeDoJogo: NOME_DESTE_JOGO });
+            if (result.status === 'success') {
+                populateRankingTable(result.ranking);
+            } else {
+                document.getElementById('ranking-body').innerHTML = `<tr><td colspan="4" class="p-4 text-center text-red-500">${result.message}</td></tr>`;
+            }
+        }
+
+        viewRankingButton.addEventListener('click', displayRanking);
+        
+        backFromRankingButton.addEventListener('click', () => {
+            showScreen(loginScreen);
+        });
+
+        function populateRankingTable(ranking) {
+            const tbody = document.getElementById('ranking-body');
+            tbody.innerHTML = '';
+            if(ranking.length === 0){
+                tbody.innerHTML = `<tr><td colspan="4" class="p-4 text-center">Ainda não há pontuações. Seja o primeiro!</td></tr>`;
+                return;
+            }
+            ranking.forEach((entry, index) => {
+                const isCurrentUser = loggedInUser && entry.code === loggedInUser.code;
+                const row = `
+                    <tr class="border-b border-sky-100 ${isCurrentUser ? 'bg-yellow-200' : ''}">
+                        <td class="p-2 font-bold">${index + 1}</td>
+                        <td class="p-2">${entry.name}</td>
+                        <td class="p-2">${entry.score}</td>
+                        <td class="p-2">${entry.turma}</td>
+                    </tr>
+                `;
+                tbody.innerHTML += row;
+            });
+        }
+
+        playAgainButton.addEventListener('click', () => {
+            window.location.reload();
+        });
+
+    </script>
+</body>
+</html>
